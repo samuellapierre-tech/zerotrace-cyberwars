@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ZERO⟂TRACE: CYBERWARS · CrackTheCode</title>
+  <style>
+    :root{
+      --bg:#02000b; --panel:#050018; --panel2:#0a0324;
+      --accent:#5bffbf; --accent2:#2de4ff; --accent3:#ff5af2; --warn:#ff6b81; --muted:#9ca3af;
+      --ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
+      --mono:"Fira Code","JetBrains Mono",ui-monospace,Menlo,monospace;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%;background:#01000a;color:var(--accent);font-family:var(--ui);-webkit-font-smoothing:antialiased}
+    .scan{position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(to bottom,rgba(255,255,255,0.03) 1px,transparent 3px);opacity:.04;mix-blend-mode:soft-light;z-index:-1}
+    .wrap{max-width:1400px;margin:18px auto;padding:14px;border-radius:22px;background:
+      radial-gradient(circle at top,rgba(255,90,242,.06),transparent 70%),
+      radial-gradient(circle at bottom,rgba(45,228,255,.06),transparent 70%),
+      rgba(3,0,18,.98);
+      border:1px solid rgba(255,255,255,.06);box-shadow:0 26px 90px rgba(0,0,0,.98);
+      display:grid;gap:14px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(300px,.8fr)
+    }
+    @media(max-width:1100px){.wrap{grid-template-columns:1fr}}
+    .header{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px}
+    .h-left{display:flex;flex-direction:column;gap:6px}
+    .logo{font-size:11px;color:var(--accent3);letter-spacing:.22em;text-transform:uppercase}
+    .title{font-family:var(--mono);font-size:26px;color:var(--accent2);text-shadow:0 0 18px rgba(91,255,191,.7)}
+    .subtitle{font-size:14px;color:var(--muted)}
+    .h-right{display:flex;flex-direction:column;align-items:flex-end;font-size:11px;color:var(--muted)}
+    .pill{padding:3px 8px;border-radius:999px;border:1px solid rgba(91,255,191,.4);color:var(--accent);font-size:10px}
+    .leds span{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:4px;background:#111827;box-shadow:0 0 8px #000 inset}
+    .leds .on1{background:var(--accent2);box-shadow:0 0 10px var(--accent2)}
+    .leds .on2{background:var(--accent3);box-shadow:0 0 10px var(--accent3)}
+    .leds .on3{background:var(--accent);box-shadow:0 0 10px var(--accent)}
+
+    .panel{background:var(--panel);border:1px solid rgba(255,255,255,.06);border-radius:18px;padding:10px;box-shadow:0 18px 60px rgba(0,0,0,.96) inset}
+    .label{font-size:11px;color:var(--accent2);letter-spacing:.14em;text-transform:uppercase;margin-bottom:6px}
+    .muted{color:var(--muted)}
+
+    /* MAP */
+    .map{position:relative;min-height:420px;background:
+      radial-gradient(circle at 20% 0%,rgba(45,228,255,.10),transparent 60%),
+      radial-gradient(circle at 80% 100%,rgba(255,90,242,.06),transparent 65%),
+      var(--panel2);
+      border-radius:14px;border:1px solid rgba(255,255,255,.06);overflow:hidden}
+    .map svg{width:100%;height:420px;display:block}
+    .node{cursor:pointer;transition:transform .1s}
+    .node:hover{transform:scale(1.04)}
+    .badge{position:absolute;top:8px;right:8px;font-size:11px;color:var(--muted)}
+    .node-tip{position:absolute;left:8px;bottom:8px;font-size:12px;color:var(--muted)}
+    .btn{padding:6px 10px;border-radius:999px;border:1px solid rgba(91,255,191,.35);background:transparent;color:var(--accent);font-size:12px;cursor:pointer}
+    .btn:hover{background:rgba(91,255,191,.08);box-shadow:0 8px 22px rgba(0,0,0,.8)}
+    .btn-sm{padding:4px 8px;font-size:11px}
+
+    /* TERMINAL */
+    .term{background:#02030f;border:1px solid rgba(124,247,255,.22);border-radius:14px;min-height:260px;max-height:320px;overflow:auto;padding:10px;color:#e6f9ff;font-family:var(--mono);font-size:13px;line-height:1.55}
+    .term .sys{color:var(--accent2)} .term .lyra{color:var(--accent3)} .term .warn{color:var(--warn)} .term .user{color:var(--accent)}
+    .prompt{display:flex;gap:8px;margin-top:6px;font-family:var(--mono);font-size:13px;color:var(--accent)}
+    .prompt input{flex:1;background:transparent;border:none;outline:none;color:var(--accent);padding:4px 0}
+
+    /* HUD right */
+    .stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .stat{background:#02030f;border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:8px;font-size:11px}
+    .stat .v{color:var(--accent);font-family:var(--mono);font-size:12px}
+    .bar{margin-top:6px;width:100%;height:8px;border-radius:999px;background:#02000c;border:1px solid rgba(91,255,191,.24);overflow:hidden}
+    .bar-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent3),var(--accent2));transition:width .2s}
+
+    /* MODALS */
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+    .modal.active{display:flex}
+    .card{background:#07051c;border:1px solid rgba(255,255,255,.06);border-radius:18px;box-shadow:0 26px 90px rgba(0,0,0,.95);padding:12px;max-width:980px;width:100%}
+    .card h3{margin:4px 0 6px 0;color:var(--accent2);font-family:var(--mono);font-size:18px}
+    .close-x{position:absolute;right:14px;top:10px;background:transparent;color:var(--muted);border:none;font-size:20px;cursor:pointer}
+
+    /* GridConnect puzzle */
+    .gc-wrap{display:grid;grid-template-columns:1fr 300px;gap:12px}
+    .gc-grid{display:grid;gap:4px;justify-content:center;background:#0b0824;border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:10px}
+    .gc-cell{width:46px;height:46px;border-radius:10px;background:#0f0b2e;border:1px solid rgba(91,255,191,.18);position:relative;cursor:pointer}
+    .gc-cell:hover{border-color:rgba(91,255,191,.45)}
+    .seg{position:absolute;background:var(--accent2);box-shadow:0 0 6px rgba(91,255,191,.9);border-radius:3px}
+    .off{background:rgba(148,163,253,.16);box-shadow:none}
+    .h{height:4px;width:26px}.v{width:4px;height:26px}
+    .up{top:4px;left:50%;transform:translateX(-50%)} .down{bottom:4px;left:50%;transform:translateX(-50%)}
+    .left{left:4px;top:50%;transform:translateY(-50%)} .right{right:4px;top:50%;transform:translateY(-50%)}
+    .gc-info{background:#0b0824;border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:10px;font-size:12px;color:var(--muted)}
+
+    /* Flux Stabilizer */
+    .fs-wrap{display:grid;grid-template-columns:1fr 300px;gap:12px}
+    .fs-area{background:#0b0824;border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:10px}
+    #fsCanvas{display:block;width:100%;height:280px}
+    .fs-info{background:#0b0824;border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:10px;font-size:12px;color:var(--muted)}
+  </style>
+</head>
+<body>
+<div class="scan"></div>
+<div class="wrap" id="zt-root">
+  <div class="header">
+    <div class="h-left">
+      <div class="logo">CRACKTHECODE // AKIRANET OPERATIONS</div>
+      <div class="title">ZERO⟂TRACE: CYBERWARS</div>
+      <div class="subtitle">Sandbox narratif (100% fictif) : carte réseau, terminal, mini-jeux d’infiltration & stabilisation. Sam & Lyra.exe contre l’Alliance.</div>
+    </div>
+    <div class="h-right">
+      <div>Profil: <strong>sam@akira</strong> <span class="pill">Opérateur</span></div>
+      <div class="leds"><span class="on1"></span><span class="on2"></span><span class="on3"></span></div>
+    </div>
+  </div>
+
+  <!-- MAP -->
+  <div class="panel">
+    <div class="label">CARTE // AKIRANET GRID</div>
+    <div class="map" id="map">
+      <div class="badge">Zone: <span id="mapZone">EDGE</span> · Objectif: <span id="mapObj">Infiltrer node EDGE-07</span></div>
+      <div class="node-tip">Clique un nœud pour le cibler · Commandes: <span class="muted">scan &nbsp;connect &nbsp;infiltrate &nbsp;stabilize &nbsp;extract</span></div>
+      <svg viewBox="0 0 900 420" preserveAspectRatio="xMidYMid meet">
+        <!-- liens -->
+        <g stroke="rgba(148,163,253,.18)" stroke-width="2">
+          <line x1="120" y1="120" x2="320" y2="100"/>
+          <line x1="320" y1="100" x2="540" y2="120"/>
+          <line x1="540" y1="120" x2="760" y2="90"/>
+          <line x1="320" y1="100" x2="320" y2="260"/>
+          <line x1="540" y1="120" x2="540" y2="280"/>
+          <line x1="320" y1="260" x2="540" y2="280"/>
+          <line x1="540" y1="280" x2="760" y2="240"/>
+        </g>
+        <!-- nodes -->
+        <g fill="#0f1329">
+          <g class="node" data-id="EDGE-07" transform="translate(110,110)">
+            <circle r="18" stroke="#2de4ff" stroke-width="3" />
+            <text x="26" y="4" fill="#9ca3af" font-size="12" font-family="monospace">EDGE-07</text>
+          </g>
+          <g class="node" data-id="EDGE-12" transform="translate(310,90)">
+            <circle r="18" stroke="#5bffbf" stroke-width="3" />
+            <text x="26" y="4" fill="#9ca3af" font-size="12" font-family="monospace">EDGE-12</text>
+          </g>
+          <g class="node" data-id="DMZ-03" transform="translate(530,110)">
+            <circle r="18" stroke="#ffd966" stroke-width="3" />
+            <text x="26" y="4" fill="#9ca3af" font-size="12" font-family="monospace">DMZ-03</text>
+          </g>
+          <g class="node" data-id="CORE-01" transform="translate(750,80)">
+            <circle r="18" stroke="#ff5af2" stroke-width="3" />
+            <text x="26" y="4" fill="#9ca3af" font-size="12" font-family="monospace">CORE-01</text>
+          </g>
+          <g class="node" data-id="GHOST-ARC" transform="translate(310,250)">
+            <circle r="18" stroke="#a78bfa" stroke-width="3" />
+            <text x="26" y="4" fill="#9ca3af" font-size="12" font-family="monospace">GHOST-ARC</text>
+          </g>
+          <g class="node" data-id="CORE-09" transform="translate(530,270)">
+            <circle r="18" stroke="#ff8fab" stroke-width="3" />
+            <text x="26" y="4" fill="#9ca3af" font-size="12" font-family="monospace">CORE-09</text>
+          </g>
+          <g class="node" data-id="VALI-SCAN" transform="translate(750,230)">
+            <circle r="18" stroke="#60a5fa" stroke-width="3" />
+            <text x="26" y="4" fill="#9ca3af" font-size="12" font-family="monospace">VALI-SCAN</text>
+          </g>
+        </g>
+      </svg>
+      <div style="position:absolute;right:10px;bottom:10px;display:flex;gap:6px">
+        <button class="btn btn-sm" id="btnToEdge">Edge</button>
+        <button class="btn btn-sm" id="btnToDMZ">DMZ</button>
+        <button class="btn btn-sm" id="btnToCore">Core</button>
+        <button class="btn btn-sm" id="btnToGhost">Ghost</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TERMINAL -->
+  <div class="panel">
+    <div class="label">TERMINAL // FICTION SANDBOX</div>
+    <div class="term" id="term">
+      <div class="sys">[BOOT] Contexte initial chargé. Tout est fictif et isolé.</div>
+      <div class="lyra">[LYRA] Sam, ta mission 1 : infiltrer <b>EDGE-07</b>, stabiliser un flux, puis extraire le fragment <b>KALI-001</b>.</div>
+      <div class="sys">Tape <b>help</b> pour les commandes.</div>
+    </div>
+    <div class="prompt"><span>sam@akira:$</span><input id="cmd" placeholder="help · scan EDGE-07 · connect EDGE-07 · infiltrate · stabilize · extract · status · save · load · reset" autocomplete="off" spellcheck="false"></div>
+  </div>
+
+  <!-- HUD RIGHT -->
+  <div class="panel">
+    <div class="label">STATUT // OPÉRATIONS</div>
+    <div class="stat-grid">
+      <div class="stat">Trace<br><span class="v" id="vTrace">0%</span><div class="bar"><div id="bTrace" class="bar-fill"></div></div></div>
+      <div class="stat">Réputation<br><span class="v" id="vRep">0</span><div class="bar"><div id="bRep" class="bar-fill"></div></div></div>
+      <div class="stat">Fragments Kali<br><span class="v" id="vFrag">0</span></div>
+      <div class="stat">XP Opérateur<br><span class="v" id="vXP">0</span><div class="bar"><div id="bXP" class="bar-fill"></div></div></div>
+    </div>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-sm" id="btnSave">Sauvegarder</button>
+      <button class="btn btn-sm" id="btnLoad">Charger</button>
+      <button class="btn btn-sm" id="btnReset">Reset local</button>
+    </div>
+    <div style="margin-top:10px;font-size:12px;color:var(--muted)">
+      Tout ici est une <b>simulation</b> dans l’univers CrackTheCode. Aucune commande ni ressource réelle.
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: GRIDCONNECT -->
+<div class="modal" id="modalGC">
+  <div class="card" style="position:relative">
+    <button class="close-x" data-close="modalGC">×</button>
+    <h3>Infiltration // GridConnect</h3>
+    <div class="gc-wrap">
+      <div>
+        <div id="gcGrid" class="gc-grid"></div>
+      </div>
+      <div class="gc-info">
+        <b>But :</b> Connecte le port <span style="color:var(--accent2)">START</span> (gauche) au port <span style="color:var(--accent3)">KALI</span> (droite) en <b>tournant</b> les tuiles.<br><br>
+        <b>Contrôles :</b> Clique une tuile pour la faire pivoter. Quand la chaîne est continue, l’infiltration réussit.<br><br>
+        <div>Progression : <span id="gcProg">0%</span></div>
+        <div style="margin-top:8px"><button id="gcNew" class="btn btn-sm">Nouveau puzzle</button></div>
+        <div style="margin-top:10px;color:var(--muted)">Tout est simulé. Ce mini-jeu ne touche à rien d’extérieur.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: FLUX STABILIZER -->
+<div class="modal" id="modalFS">
+  <div class="card" style="position:relative">
+    <button class="close-x" data-close="modalFS">×</button>
+    <h3>Stabilisation // Flux Stabilizer</h3>
+    <div class="fs-wrap">
+      <div class="fs-area">
+        <canvas id="fsCanvas"></canvas>
+      </div>
+      <div class="fs-info">
+        <b>But :</b> Appuie <b>Espace</b> quand l’aiguille passe dans la <b>zone claire</b> pour charger le canal. Remplis la jauge à 100%.<br><br>
+        <b>Contrôles :</b> <b>Espace</b> pour valider · <b>R</b> pour relancer.<br><br>
+        <div>Charge : <span id="fsCharge">0%</span></div>
+        <div>Précision : <span id="fsAccuracy">0%</span></div>
+        <div style="margin-top:8px"><button id="fsRestart" class="btn btn-sm">Relancer</button></div>
+        <div style="margin-top:10px;color:var(--muted)">Simulation seulement, aucun flux réel.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ====== STATE ====== */
+  const SAVE_KEY = "ctc_zerotrace_cyberwars_v1";
+  const term = document.getElementById("term");
+  const cmd = document.getElementById("cmd");
+  const mapZoneEl = document.getElementById("mapZone");
+  const mapObjEl = document.getElementById("mapObj");
+  const vTrace = document.getElementById("vTrace");
+  const vRep = document.getElementById("vRep");
+  const vFrag = document.getElementById("vFrag");
+  const vXP = document.getElementById("vXP");
+  const bTrace = document.getElementById("bTrace");
+  const bRep = document.getElementById("bRep");
+  const bXP = document.getElementById("bXP");
+
+  const state = {
+    zone:"EDGE",
+    target:"EDGE-07",
+    connected:null,
+    objectives:{
+      infiltrated:false,
+      stabilized:false,
+      extracted:false
+    },
+    stats:{trace:0, rep:0, frag:0, xp:0},
+    logs:[]
+  };
+
+  function write(msg,cls){
+    const d = document.createElement("div");
+    d.className = cls||"";
+    d.innerHTML = msg;
+    term.appendChild(d);
+    term.scrollTop = term.scrollHeight;
+    state.logs.push({t:Date.now(),cls:cls||"",msg});
+    if(state.logs.length>1000) state.logs.shift();
+  }
+  const sys = m=>write(m,"sys");
+  const lyra = m=>write(m,"lyra");
+  const warn = m=>write(m,"warn");
+  const user = m=>write("&gt; "+m,"user");
+
+  function updateHUD(){
+    mapZoneEl.textContent = state.zone;
+    mapObjEl.textContent = state.objectives.extracted ? "Mission 1 terminée" :
+      (state.objectives.stabilized ? "Extraire KALI-001" :
+      (state.objectives.infiltrated ? "Stabiliser un flux" : "Infiltrer EDGE-07"));
+
+    vTrace.textContent = state.stats.trace+"%";
+    vRep.textContent = state.stats.rep;
+    vFrag.textContent = state.stats.frag;
+    vXP.textContent = state.stats.xp;
+
+    bTrace.style.width = Math.min(100,state.stats.trace)+"%";
+    bRep.style.width = Math.min(100,state.stats.rep)+"%";
+    bXP.style.width = Math.min(100,(state.stats.xp%100))+"%";
+  }
+
+  function setTrace(x){ state.stats.trace = Math.max(0,Math.min(100,x)); updateHUD(); }
+  function addRep(x){ state.stats.rep = Math.max(0,state.stats.rep+x); updateHUD(); }
+  function addXP(x){ state.stats.xp += x; updateHUD(); }
+  function addFrag(x){ state.stats.frag += x; updateHUD(); }
+
+  /* ====== MAP INTERACTION ====== */
+  document.querySelectorAll(".node").forEach(n=>{
+    n.addEventListener("click",()=>{
+      const id = n.getAttribute("data-id");
+      state.target = id;
+      sys("[MAP] Cible: "+id);
+      updateHUD();
+    });
+  });
+
+  document.getElementById("btnToEdge").onclick=()=>{state.zone="EDGE";sys("[MAP] Filtre EDGE");updateHUD();}
+  document.getElementById("btnToDMZ").onclick=()=>{state.zone="DMZ";sys("[MAP] Filtre DMZ");updateHUD();}
+  document.getElementById("btnToCore").onclick=()=>{state.zone="CORE";sys("[MAP] Filtre CORE");updateHUD();}
+  document.getElementById("btnToGhost").onclick=()=>{state.zone="GHOST";sys("[MAP] Filtre GHOST");updateHUD();}
+
+  /* ====== COMMANDS ====== */
+  function handleCommand(line){
+    if(!line) return;
+    user(line);
+    const [cmd, ...args] = line.trim().split(/\s+/);
+    switch(cmd){
+      case "help":
+        sys("Commandes (simulation):");
+        sys("  help · status · save · load · reset");
+        sys("  scan <node> · connect <node> · infiltrate · stabilize · extract");
+        lyra("[LYRA] Mission 1 : EDGE-07 → Infiltrer → Stabiliser → Extraire KALI-001.");
+        break;
+      case "status":
+        sys("Zone: "+state.zone+" · Cible: "+state.target+" · Connecté: "+(state.connected||"aucun"));
+        sys("Objectifs: infiltré="+state.objectives.infiltrated+" stabilisé="+state.objectives.stabilized+" extrait="+state.objectives.extracted);
+        sys("Trace: "+state.stats.trace+"% · Réputation: "+state.stats.rep+" · Fragments: "+state.stats.frag+" · XP: "+state.stats.xp);
+        break;
+      case "scan":{
+        const tgt = args[0] || state.target;
+        sys("[SCAN] Analyse de "+tgt+"… vuln fictive détectée.");
+        addXP(3);
+        break;}
+      case "connect":{
+        const tgt = args[0] || state.target;
+        state.connected = tgt;
+        sys("[LINK] Connecté au nœud "+tgt+" (simulation).");
+        addXP(2);
+        break;}
+      case "infiltrate":
+        if(!state.connected){warn("[ERR] Connecte d'abord un nœud (connect <node>).");break;}
+        openGC();
+        break;
+      case "stabilize":
+        if(!state.objectives.infiltrated){warn("[ERR] Infiltre d'abord un nœud.");break;}
+        openFS();
+        break;
+      case "extract":
+        if(state.objectives.infiltrated && state.objectives.stabilized && !state.objectives.extracted){
+          state.objectives.extracted = true;
+          addFrag(1); addXP(25); addRep(10); setTrace(state.stats.trace-8);
+          sys("[EXTRACT] Fragment KALI-001 récupéré (fictif).");
+          lyra("[LYRA] Beau travail, Sam. Le flux est stable, on a un fragment. Mission 1: ✅");
+        } else if(state.objectives.extracted){
+          sys("[EXTRACT] Déjà effectué.");
+        } else {
+          warn("[EXTRACT] Conditions non réunies. Infiltre puis stabilise avant d'extraire.");
+        }
+        updateHUD();
+        break;
+      case "save":
+        doSave(); break;
+      case "load":
+        doLoad(); break;
+      case "reset":
+        if(confirm("Reset local du monde Zero⟂Trace ?")){
+          localStorage.removeItem(SAVE_KEY);
+          location.reload();
+        }
+        break;
+      default:
+        warn("[ERR] Commande inconnue. Tape 'help'.");
+    }
+  }
+
+  cmd.addEventListener("keydown", e=>{
+    if(e.key==="Enter"){
+      const v = cmd.value; cmd.value=""; handleCommand(v);
+    }
+  });
+  document.getElementById("btnSave").onclick=()=>doSave();
+  document.getElementById("btnLoad").onclick=()=>doLoad();
+  document.getElementById("btnReset").onclick=()=>{ if(confirm("Reset local ?")){localStorage.removeItem(SAVE_KEY);location.reload();} };
+
+  function doSave(){
+    try{
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      sys("[SAVE] Sauvegarde locale OK.");
+      addRep(1);
+    }catch(e){ warn("[SAVE] Erreur: "+e.message); }
+  }
+  function doLoad(){
+    try{
+      const raw = localStorage.getItem(SAVE_KEY);
+      if(!raw){ warn("[LOAD] Aucune sauvegarde."); return; }
+      const s = JSON.parse(raw);
+      Object.assign(state,s);
+      sys("[LOAD] Contexte restauré.");
+      updateHUD();
+    }catch(e){ warn("[LOAD] Erreur: "+e.message); }
+  }
+
+  /* ====== GRIDCONNECT (INFILTRATION) ====== */
+  const modalGC = document.getElementById("modalGC");
+  const gcGrid = document.getElementById("gcGrid");
+  const gcProg = document.getElementById("gcProg");
+  document.querySelectorAll(".close-x").forEach(b=>b.onclick=()=>{document.getElementById(b.dataset.close).classList.remove("active")});
+
+  let GC_SIZE=6, gcCells=[], gcVisited=0;
+  function openGC(){ modalGC.classList.add("active"); buildGC(); }
+  document.getElementById("gcNew").onclick=buildGC;
+
+  function buildGC(){
+    GC_SIZE = 6 + Math.floor(Math.random()*2); // 6 ou 7
+    gcGrid.style.gridTemplateColumns = `repeat(${GC_SIZE}, 46px)`;
+    gcCells = [];
+    gcGrid.innerHTML = "";
+    // init cells
+    for(let y=0;y<GC_SIZE;y++){
+      for(let x=0;x<GC_SIZE;x++){
+        const c = {x,y,mask:0,el:null,start:false,end:false};
+        gcCells.push(c);
+      }
+    }
+    const cell = (x,y)=>gcCells[y*GC_SIZE+x];
+
+    // carve guaranteed path left->right
+    let x=0, y=Math.floor(GC_SIZE/2);
+    cell(x,y).start=true;
+    const path=[{x,y}];
+    while(x<GC_SIZE-1){
+      const options=[];
+      if(y>1) options.push({x:x,y:y-1});
+      if(y<GC_SIZE-2) options.push({x:x,y:y+1});
+      options.push({x:x+1,y:y});
+      const n = options[Math.floor(Math.random()*options.length)];
+      x=n.x; y=n.y; path.push({x,y});
+    }
+    cell(GC_SIZE-1,y).end=true;
+
+    // set masks along path (bitmask up=1 right=2 down=4 left=8)
+    for(let i=0;i<path.length-1;i++){
+      const a=path[i], b=path[i+1];
+      const ca=cell(a.x,a.y), cb=cell(b.x,b.y);
+      if(b.x===a.x+1){ ca.mask|=2; cb.mask|=8; }
+      if(b.x===a.x-1){ ca.mask|=8; cb.mask|=2; }
+      if(b.y===a.y+1){ ca.mask|=4; cb.mask|=1; }
+      if(b.y===a.y-1){ ca.mask|=1; cb.mask|=4; }
+    }
+    // random extra branches
+    for(let i=1;i<path.length-1;i++){
+      if(Math.random()<.35){
+        const p=path[i];
+        const dirs=[
+          {dx:0,dy:-1,a:1,b:4},
+          {dx:1,dy:0,a:2,b:8},
+          {dx:0,dy:1,a:4,b:1},
+          {dx:-1,dy:0,a:8,b:2}
+        ];
+        const d=dirs[Math.floor(Math.random()*dirs.length)];
+        const nx=p.x+d.dx, ny=p.y+d.dy;
+        if(nx>0 && nx<GC_SIZE-1 && ny>0 && ny<GC_SIZE-1){
+          cell(p.x,p.y).mask|=d.a; cell(nx,ny).mask|=d.b;
+        }
+      }
+    }
+    // randomize rotations
+    gcCells.forEach(c=>{
+      if(c.mask===0) return;
+      const r = Math.floor(Math.random()*4);
+      c.mask = rotMask(c.mask,r);
+    });
+
+    // render
+    gcCells.forEach(c=>{
+      const el=document.createElement("div");
+      el.className="gc-cell";
+      if(c.start){el.style.borderColor="var(--accent2)"; el.style.boxShadow="0 0 12px rgba(45,228,255,.8)";}
+      if(c.end){el.style.borderColor="var(--accent3)"; el.style.boxShadow="0 0 12px rgba(255,90,242,.8)";}
+      el.onclick=()=>{ if(!c.start && !c.end){ c.mask = rotMask(c.mask,1); drawCell(c); calcGC(); } };
+      c.el=el; gcGrid.appendChild(el); drawCell(c);
+    });
+    calcGC();
+  }
+
+  function rotMask(m,r){
+    let out=m; for(let i=0;i<r;i++){
+      let n=0; if(out&1)n|=2; if(out&2)n|=4; if(out&4)n|=8; if(out&8)n|=1; out=n;
+    } return out;
+  }
+
+  function drawCell(c){
+    const el=c.el; el.innerHTML="";
+    const add = (cls)=>{const s=document.createElement("div"); s.className="seg "+cls; el.appendChild(s); return s;};
+    if(c.mask&1) add("v up"); if(c.mask&2) add("h right"); if(c.mask&4) add("v down"); if(c.mask&8) add("h left");
+  }
+
+  function calcGC(){
+    // BFS from start to compute connectivity and % coverage
+    const size=GC_SIZE, cell=(x,y)=>gcCells[y*size+x];
+    let sx=0, sy=0, ex=0, ey=0;
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){ if(cell(x,y).start){sx=x;sy=y} if(cell(x,y).end){ex=x;ey=y} }
+    const Q=[[sx,sy]], vis=new Set([sy*100+sx]);
+    while(Q.length){
+      const [x,y]=Q.shift(); const m=cell(x,y).mask;
+      const tryGo=(nx,ny,bit,back)=>{ if(m&bit){ if(nx>=0&&ny>=0&&nx<size&&ny<size){ const nb=cell(nx,ny); if(nb.mask&back){ const k=ny*100+nx; if(!vis.has(k)){vis.add(k); Q.push([nx,ny]);}}}}};
+      tryGo(x,y-1,1,4); tryGo(x+1,y,2,8); tryGo(x,y+1,4,1); tryGo(x-1,y,8,2);
+    }
+    gcVisited = vis.size;
+    const pct = Math.round((vis.size)/(size*size)*100);
+    gcProg.textContent = pct+"%";
+    // set seg coloring
+    gcCells.forEach((c,idx)=>{
+      const key = (Math.floor(idx/size))*100 + (idx%size);
+      const on = vis.has(key);
+      c.el.querySelectorAll(".seg").forEach(s=>s.classList.toggle("off",!on));
+      c.el.style.opacity = on?1:.28;
+    });
+    if(vis.has(ey*100+ex)){
+      modalGC.classList.remove("active");
+      state.objectives.infiltrated = true;
+      setTrace(state.stats.trace+8); addXP(15); addRep(2);
+      sys("[INFILTRATE] Chemin établi. Accès au nœud ouvert (simulation).");
+      lyra("[LYRA] Bien. Passe à la stabilisation du flux.");
+      updateHUD();
+    }
+  }
+
+  /* ====== FLUX STABILIZER (TIMING) ====== */
+  const modalFS = document.getElementById("modalFS");
+  const fsCanvas = document.getElementById("fsCanvas");
+  const fsCtx = fsCanvas.getContext("2d");
+  const fsChargeEl = document.getElementById("fsCharge");
+  const fsAccuracyEl = document.getElementById("fsAccuracy");
+  document.getElementById("fsRestart").onclick=fsInit;
+  window.addEventListener("keydown",e=>{
+    if(!modalFS.classList.contains("active"))return;
+    if(e.key===" "){ e.preventDefault(); fsHit(); }
+    if(e.key.toLowerCase()==="r"){ fsInit(); }
+  });
+
+  let fsW=840, fsH=280, fsT=0, fsNeedle=0, fsSpeed=0.025, fsZone=[.35,.65], fsCharge=0, fsShots=0, fsHits=0, fsLoopOn=false;
+  function openFS(){ modalFS.classList.add("active"); fsInit(); }
+  function fsInit(){
+    const rect = fsCanvas.parentElement.getBoundingClientRect();
+    fsW = Math.max(540, Math.floor(rect.width));
+    fsH = 280; fsCanvas.width=fsW; fsCanvas.height=fsH;
+    fsT=0; fsNeedle=0; fsSpeed=0.02+Math.random()*0.02; fsZone=[.33+.02*Math.random(), .66-.02*Math.random()];
+    fsCharge=0; fsShots=0; fsHits=0;
+    fsChargeEl.textContent="0%"; fsAccuracyEl.textContent="0%";
+    if(!fsLoopOn){ fsLoopOn=true; requestAnimationFrame(fsLoop); }
+  }
+  function fsLoop(t){
+    fsT=t; fsNeedle = (fsNeedle + fsSpeed) % 1;
+    // draw
+    fsCtx.clearRect(0,0,fsW,fsH);
+    // background
+    const grad = fsCtx.createLinearGradient(0,0,fsW,0);
+    grad.addColorStop(0,"rgba(45,228,255,.08)"); grad.addColorStop(1,"rgba(255,90,242,.08)");
+    fsCtx.fillStyle=grad; fsCtx.fillRect(0,0,fsW,fsH);
+    // zone
+    fsCtx.fillStyle="rgba(91,255,191,.25)";
+    fsCtx.fillRect(fsZone[0]*fsW, fsH*0.15, (fsZone[1]-fsZone[0])*fsW, fsH*0.7);
+    // needle
+    const x = Math.floor(fsNeedle*fsW);
+    fsCtx.strokeStyle="#5bffbf"; fsCtx.lineWidth=2; fsCtx.shadowBlur=12; fsCtx.shadowColor="#5bffbf";
+    fsCtx.beginPath(); fsCtx.moveTo(x, fsH*0.1); fsCtx.lineTo(x, fsH*0.9); fsCtx.stroke();
+    fsCtx.shadowBlur=0;
+    // charge bar
+    fsCtx.fillStyle="#0b1020"; fsCtx.fillRect(20, fsH-24, fsW-40, 12);
+    fsCtx.fillStyle="#2de4ff"; fsCtx.fillRect(20, fsH-24, (fsW-40)*Math.min(1,fsCharge/100), 12);
+    // text
+    fsCtx.fillStyle="rgba(156,163,175,.9)"; fsCtx.font="12px "+getComputedStyle(document.body).fontFamily;
+    fsCtx.fillText("ESPACE dans la zone pour charger", 20, 20);
+    fsCtx.fillStyle="#e5f9ff"; fsCtx.fillText("Charge: "+Math.round(fsCharge)+"%", 20, 40);
+    fsCtx.fillText("Précision: "+(fsShots?Math.round(fsHits/fsShots*100):0)+"%", 20, 58);
+
+    if(modalFS.classList.contains("active")) requestAnimationFrame(fsLoop);
+    else fsLoopOn=false;
+  }
+  function fsHit(){
+    fsShots++;
+    const ok = fsNeedle>=fsZone[0] && fsNeedle<=fsZone[1];
+    if(ok){ fsHits++; fsCharge += 8 + Math.random()*8; setTrace(state.stats.trace-2); addXP(3); }
+    else { fsCharge -= 4; setTrace(state.stats.trace+2); }
+    fsCharge = Math.max(0, Math.min(100, fsCharge));
+    fsChargeEl.textContent = Math.round(fsCharge)+"%";
+    fsAccuracyEl.textContent = (fsShots?Math.round(fsHits/fsShots*100):0)+"%";
+
+    if(fsCharge>=100){
+      modalFS.classList.remove("active");
+      state.objectives.stabilized = true;
+      addRep(3); addXP(20);
+      sys("[STABILIZE] Canal de données stable (simulation).");
+      lyra("[LYRA] Parfait. Tu peux maintenant lancer 'extract'.");
+      updateHUD();
+    }
+  }
+
+  /* ====== INIT ====== */
+  function boot(){
+    updateHUD();
+    lyra("[LYRA] Rappels: 'scan', 'connect', 'infiltrate', 'stabilize', 'extract'. 'save' pour garder ta progression locale.");
+  }
+  boot();
+
+})();
+</script>
+</body>
+</html>
